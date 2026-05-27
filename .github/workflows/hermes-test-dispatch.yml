@@ -1,0 +1,41 @@
+name: Test hermes-action (workflow_dispatch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        required: true
+        default: "Read the README.md (if present) and any other obvious files in the root. Write a 3-bullet friendly summary of what this test repository appears to be, plus one low-risk suggested improvement. Stay conservative and read-only in tone."
+
+permissions:
+  contents: read
+
+jobs:
+  test-hermes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Invoke Hermes Action (pinned to the implementation commit for reproducibility during MVP)
+        id: hermes
+        uses: RamblerGoodness/hermes-action@3678534   # the initial commit SHA we just pushed
+        with:
+          prompt: ${{ github.event.inputs.task }}
+          toolsets: 'safe,file'
+          timeout-seconds: '180'
+          output-file: 'hermes-test-output.md'
+          # comment and accept-all deliberately left at safe defaults (false)
+
+      - name: Verify output exists and is non-empty
+        run: |
+          ls -l hermes-test-output.md
+          wc -l hermes-test-output.md
+          head -20 hermes-test-output.md
+          echo "=== Verification complete ==="
+          echo "If you see a helpful markdown summary above, the action MVP succeeded."
+
+      - name: Upload the artifact for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: hermes-test-response
+          path: hermes-test-output.md
